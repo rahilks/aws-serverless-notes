@@ -59,6 +59,16 @@ class NotesApiTest(unittest.TestCase):
         status, fetched = self.call("GET", f"/notes/{note['id']}")
         self.assertEqual((status, fetched["text"]), (200, "hello"))
 
+    def test_base64_body_from_curl_without_content_type(self):
+        # What API Gateway sends for: curl -d '{"text":"hi"}' (no Content-Type)
+        import base64
+        event = make_event("POST", "/notes")
+        event["body"] = base64.b64encode(b'{"text":"hi"}').decode()
+        event["isBase64Encoded"] = True
+        res = handler.lambda_handler(event, None)
+        self.assertEqual(res["statusCode"], 201)
+        self.assertEqual(json.loads(res["body"])["text"], "hi")
+
     def test_list(self):
         self.call("POST", "/notes", {"text": "a"})
         self.call("POST", "/notes", {"text": "b"})

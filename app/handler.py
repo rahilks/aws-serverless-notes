@@ -15,6 +15,7 @@ Routes:
   DELETE /notes/{id}     -> delete one note
 """
 
+import base64
 import json
 import os
 import time
@@ -80,6 +81,11 @@ def lambda_handler(event, context):
 # ---------------------------------------------------------------------------
 def create_note(event):
     raw = event.get("body") or "{}"
+    # API Gateway base64-encodes bodies whose Content-Type isn't clearly text
+    # (e.g. curl -d without -H 'Content-Type: application/json' sends
+    # application/x-www-form-urlencoded). It sets isBase64Encoded so we can undo it.
+    if event.get("isBase64Encoded"):
+        raw = base64.b64decode(raw).decode("utf-8")
     try:
         data = json.loads(raw)
     except json.JSONDecodeError:
