@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A white note card with a folded corner and three text lines. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M38,32h24l10,10v30a4,4 0,0 1,-4 4H38a4,4 0,0 1,-4 -4V36a4,4 0,0 1,4 -4z" />
+    <path android:fillColor="#C5CEFF" android:pathData="M62,32v8a2,2 0,0 0,2 2h8z" />
+    <path android:fillColor="#3D5AFE" android:pathData="M41,50h26v3.5H41z" />
+    <path android:fillColor="#3D5AFE" android:pathData="M41,58h26v3.5H41z" />
+    <path android:fillColor="#3D5AFE" android:pathData="M41,66h16v3.5H41z" />
+</vector>

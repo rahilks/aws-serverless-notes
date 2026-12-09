@@ -12,6 +12,9 @@ You'll build a real REST API on AWS, call it with `curl`, look at its logs, then
                                      IAM role ─────────┘  print() ──▶ CloudWatch Logs
 ```
 
+
+> 📱 **Android client:** [`android/`](android/README.md) is a Jetpack Compose app that uses this API.
+
 ## What you'll learn
 
 | Backend concept | AWS service that does it here | Plain-English meaning |

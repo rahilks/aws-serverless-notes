@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.Notes" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Notes.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/brand_primary</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Notes</item>
+    </style>
+</resources>
