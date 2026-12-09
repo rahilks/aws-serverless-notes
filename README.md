@@ -174,6 +174,7 @@ The script runs a full **CRUD** cycle. Watch the status codes:
 | `POST /notes` | **201** Created | New note saved, and the response includes its `id` |
 | `GET /notes` | **200** OK | Lists notes |
 | `GET /notes/{id}` | **200** OK | One note |
+| `PUT /notes/{id}` | **200** OK | Text replaced (added in the Challenge; 404 if the id doesn't exist) |
 | `POST /notes` with `{}` | **400** Bad Request | Input validation: the *client's* mistake |
 | `DELETE /notes/{id}` | **204** No Content | Deleted |
 | `GET /notes/{id}` again | **404** Not Found | It's gone |
@@ -238,6 +239,7 @@ This deletes the API, the function, its logs, the role and the table, in reverse
 | `The role defined for the function cannot be assumed` | IAM hadn't propagated yet. Wait 10 seconds and re-run step 3 |
 | API returns `{"message":"Internal Server Error"}` | Lambda crashed or isn't allowed to run. Check Step 6 logs, and that step 4's `add-permission` ran |
 | API returns `{"error":"Internal server error"}` (lowercase) | Your code caught an error. The details are in the logs |
+| `TypeError: Object of type Decimal is not JSON serializable` in logs | DynamoDB returns numbers as `Decimal`; `response()` converts them via `_json_default` |
 | `ResourceConflictException` / `already exists` | That step already ran. Continue with the next step, or run cleanup and start over |
 | `{"message":"Too Many Requests"}` | The throttling from step 4 is working 🙂 |
 

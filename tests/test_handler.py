@@ -8,6 +8,7 @@ import json
 import os
 import sys
 import unittest
+from decimal import Decimal
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "app"))
 
@@ -25,7 +26,10 @@ class FakeTable:
         self.items = {}
 
     def put_item(self, Item):
-        self.items[Item["id"]] = Item
+        # Like real DynamoDB: numbers come back as Decimal, never int.
+        self.items[Item["id"]] = {
+            k: Decimal(v) if isinstance(v, (int, float)) else v for k, v in Item.items()
+        }
 
     def get_item(self, Key):
         item = self.items.get(Key["id"])
@@ -87,6 +91,31 @@ class NotesApiTest(unittest.TestCase):
 
     def test_unknown_route_is_404(self):
         self.assertEqual(self.call("PUT", "/users")[0], 404)
+
+    # --- PUT /notes/{id} ----------------------------------------------------
+    def test_put_updates_text(self):
+        _, note = self.call("POST", "/notes", {"text": "old"})
+        status, updated = self.call("PUT", f"/notes/{note['id']}", {"text": "new"})
+        self.assertEqual(status, 200)
+        self.assertEqual(updated["text"], "new")
+        self.assertIn("updatedAt", updated)
+        # and a fresh GET sees the change (it was really saved)
+        self.assertEqual(self.call("GET", f"/notes/{note['id']}")[1]["text"], "new")
+
+    def test_put_keeps_created_at(self):
+        _, note = self.call("POST", "/notes", {"text": "old"})
+        _, updated = self.call("PUT", f"/notes/{note['id']}", {"text": "new"})
+        self.assertEqual(updated["createdAt"], note["createdAt"])
+
+    def test_put_missing_note_is_404(self):
+        status, _ = self.call("PUT", "/notes/nope1234", {"text": "x"})
+        self.assertEqual(status, 404)
+        self.assertEqual(handler._table.items, {})  # must NOT create it
+
+    def test_put_without_text_is_400(self):
+        _, note = self.call("POST", "/notes", {"text": "keep me"})
+        self.assertEqual(self.call("PUT", f"/notes/{note['id']}", {})[0], 400)
+        self.assertEqual(self.call("GET", f"/notes/{note['id']}")[1]["text"], "keep me")
 
 
 if __name__ == "__main__":
