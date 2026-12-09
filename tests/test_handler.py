@@ -1,0 +1,83 @@
+"""
+Unit tests that run on your laptop with NO AWS account.
+We swap the real DynamoDB table for an in-memory fake, so we test only our logic.
+
+Run:  python3 -m unittest discover tests -v
+"""
+import json
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "app"))
+
+try:
+    import handler
+except ModuleNotFoundError:  # boto3 not installed locally -> stub it out
+    import types
+    sys.modules["boto3"] = types.ModuleType("boto3")
+    import handler
+
+
+class FakeTable:
+    """Mimics the 4 DynamoDB Table methods the handler uses, backed by a dict."""
+    def __init__(self):
+        self.items = {}
+
+    def put_item(self, Item):
+        self.items[Item["id"]] = Item
+
+    def get_item(self, Key):
+        item = self.items.get(Key["id"])
+        return {"Item": dict(item)} if item else {}
+
+    def scan(self, Limit):
+        return {"Items": [dict(i) for i in list(self.items.values())[:Limit]]}
+
+    def delete_item(self, Key):
+        self.items.pop(Key["id"], None)
+
+
+def make_event(method, path, body=None):
+    """Build the same shape of event API Gateway (HTTP API v2) sends to Lambda."""
+    return {"requestContext": {"http": {"method": method}},
+            "rawPath": path,
+            "body": json.dumps(body) if body is not None else None}
+
+
+class NotesApiTest(unittest.TestCase):
+    def setUp(self):
+        handler._table = FakeTable()  # inject the fake
+
+    def call(self, method, path, body=None):
+        res = handler.lambda_handler(make_event(method, path, body), None)
+        return res["statusCode"], json.loads(res["body"])
+
+    def test_create_then_get(self):
+        status, note = self.call("POST", "/notes", {"text": "hello"})
+        self.assertEqual(status, 201)
+        status, fetched = self.call("GET", f"/notes/{note['id']}")
+        self.assertEqual((status, fetched["text"]), (200, "hello"))
+
+    def test_list(self):
+        self.call("POST", "/notes", {"text": "a"})
+        self.call("POST", "/notes", {"text": "b"})
+        status, body = self.call("GET", "/notes")
+        self.assertEqual((status, body["count"]), (200, 2))
+
+    def test_missing_text_is_400(self):
+        status, body = self.call("POST", "/notes", {})
+        self.assertEqual(status, 400)
+        self.assertIn("text", body["error"])
+
+    def test_delete_then_404(self):
+        _, note = self.call("POST", "/notes", {"text": "bye"})
+        self.assertEqual(self.call("DELETE", f"/notes/{note['id']}")[0], 204)
+        self.assertEqual(self.call("GET", f"/notes/{note['id']}")[0], 404)
+
+    def test_unknown_route_is_404(self):
+        self.assertEqual(self.call("PUT", "/users")[0], 404)
+
+
+if __name__ == "__main__":
+    unittest.main()
